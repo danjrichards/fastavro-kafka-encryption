@@ -1,0 +1,10 @@
+# Confluent Cloud Configuration
+# Copy this file to config.ini and fill in your credentials
+
+[kafka]
+# Confluent Cloud bootstrap servers
+bootstrap.servers=pkc-xxxxx.us-east-1.aws.confluent.cloud:9092
+
+# SASL credentials
+sasl.username=YOUR_API_KEY
+sasl.password=YOUR_API_SECRET

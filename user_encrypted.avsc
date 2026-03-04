@@ -1,0 +1,24 @@
+{
+  "type": "record",
+  "name": "User",
+  "namespace": "com.example",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "name": "favorite_number",
+      "type": "int"
+    },
+    {
+      "name": "favorite_color",
+      "type": "string"
+    },
+    {
+      "name": "address",
+      "type": "string",
+      "confluent:tags": ["PII"]
+    }
+  ]
+}

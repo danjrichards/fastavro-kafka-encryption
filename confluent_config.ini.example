@@ -1,0 +1,31 @@
+# Confluent Cloud Configuration with Azure Key Vault Encryption
+# Copy this file to confluent_config.ini and fill in your credentials
+
+[kafka]
+# Confluent Cloud bootstrap servers
+bootstrap.servers=pkc-xxxxx.region.azure.confluent.cloud:9092
+
+# SASL credentials (API Key and Secret)
+sasl.username=YOUR_KAFKA_API_KEY
+sasl.password=YOUR_KAFKA_API_SECRET
+
+[schema_registry]
+url=https://psrc-xxxxx.region.cloud.confluent.cloud
+
+# Schema Registry credentials (API Key:Secret)
+basic.auth.user.info=YOUR_SR_API_KEY:YOUR_SR_API_SECRET
+
+[encryption]
+# Key Encryption Key (KEK) name in Azure Key Vault
+kek.name=my-kek
+kms.type=azure-kms
+
+# Azure Key Vault key ID (full URL with version)
+# Format: https://<vault-name>.vault.azure.net/keys/<key-name>/<version>
+kms.key.id=https://my-vault.vault.azure.net/keys/my-key/abc123...
+
+# Optional: Azure credentials (recommended to use environment variables instead)
+[kms.credentials]
+# azure.client.id=YOUR_AZURE_CLIENT_ID
+# azure.client.secret=YOUR_AZURE_CLIENT_SECRET
+# azure.tenant.id=YOUR_AZURE_TENANT_ID

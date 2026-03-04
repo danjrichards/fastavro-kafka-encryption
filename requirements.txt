@@ -1,0 +1,15 @@
+# Kafka client libraries
+kafka-python>=2.0.2
+confluent-kafka[avro,schema-registry,rules]>=2.6.1
+# Encryption support (included with confluent-kafka)
+# These are bundled with confluent-kafka when installed with [schema-registry]
+# - AWS KMS driver
+# - Azure KMS driver
+# - GCP KMS driver
+# - HashiCorp Vault driver
+
+# Avro serialization
+fastavro>=1.9.7
+
+# Utilities
+six>=1.16.0
