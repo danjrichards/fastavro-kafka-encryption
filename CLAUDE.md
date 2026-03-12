@@ -4,10 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a demonstration project showing two approaches to publishing and consuming Avro-encoded messages to/from Confluent Cloud:
+This is a demonstration project showing three approaches to publishing and consuming Avro-encoded messages to/from Confluent Cloud:
 
 1. **kafka-python + fastavro**: Basic producer and consumer using the kafka-python library with fastavro for Avro serialization/deserialization
 2. **confluent-kafka-python with encryption**: Advanced producer and consumer using Confluent's official client with Schema Registry and field-level encryption/decryption using Azure Key Vault
+3. **Hybrid approach (AIX-compatible)**: Uses Confluent's Schema Registry components for CSFLE with kafka-python for transport - compatible with IBM AIX where librdkafka doesn't compile
 
 ## Running the Applications
 
@@ -64,6 +65,41 @@ python confluent_kafka_encrypted_consumer.py \
   --group my-encrypted-consumer-group
 ```
 
+### Hybrid Encrypted Producer (AIX-compatible)
+
+```bash
+# Setup configuration (one time)
+cp confluent_config.ini.example confluent_config.ini
+# Edit confluent_config.ini with Confluent Cloud and Azure Key Vault credentials
+
+# Set Azure credentials (if not in config file)
+export AZURE_CLIENT_ID=your-client-id
+export AZURE_CLIENT_SECRET=your-client-secret
+export AZURE_TENANT_ID=your-tenant-id
+
+# Run hybrid producer (Confluent serialization + kafka-python transport)
+python hybrid_encrypted_producer.py \
+  --config confluent_config.ini \
+  --schema user_encrypted.avsc \
+  --topic user-encrypted-topic
+```
+
+### Hybrid Encrypted Consumer (AIX-compatible)
+
+```bash
+# Set Azure credentials (if not in config file)
+export AZURE_CLIENT_ID=your-client-id
+export AZURE_CLIENT_SECRET=your-client-secret
+export AZURE_TENANT_ID=your-tenant-id
+
+# Run hybrid consumer (kafka-python transport + Confluent deserialization)
+python hybrid_encrypted_consumer.py \
+  --config confluent_config.ini \
+  --schema user_encrypted.avsc \
+  --topic user-encrypted-topic \
+  --group my-hybrid-consumer-group
+```
+
 ## Key Architecture Differences
 
 ### kafka-python Producer/Consumer
@@ -83,6 +119,16 @@ python confluent_kafka_encrypted_consumer.py \
 - Fields tagged as PII in schema are automatically encrypted on write, decrypted on read
 - Production-ready with encryption
 - Consumer transparently decrypts encrypted fields
+
+### Hybrid Producer/Consumer (AIX-compatible)
+- **Serialization/Encryption:** Confluent's Schema Registry components (Python-only, no librdkafka)
+- **Transport:** kafka-python (AIX-compatible)
+- **Encryption:** Full CSFLE support with Azure Key Vault
+- **Use Case:** IBM AIX or other platforms where librdkafka doesn't compile
+- **Architecture:** Separates encryption concerns from transport layer
+- **Interoperability:** Can read/write messages produced/consumed by standard Confluent clients
+- **Installation:** Requires manual extraction of Confluent Schema Registry Python modules on AIX
+- **Documentation:** See `AIX_DEPLOYMENT_GUIDE.md` and `QUICK_START_AIX.md`
 
 ## Schema Files
 
@@ -152,8 +198,42 @@ python confluent_kafka_encrypted_producer.py --config confluent_config.ini --top
 python confluent_kafka_encrypted_consumer.py --config confluent_config.ini --topic test-encrypted --group test-group
 ```
 
+### Test hybrid producer (AIX-compatible)
+```bash
+python test_hybrid_producer.py --config confluent_config.ini --topic test-hybrid --schema user_encrypted.avsc
+```
+
+### Test hybrid consumer (AIX-compatible)
+```bash
+python test_hybrid_consumer.py --config confluent_config.ini --topic test-hybrid --group test-group --schema user_encrypted.avsc
+```
+
 ### Update Avro schema
 Edit `user.avsc` or `user_encrypted.avsc`. For encryption, add `"confluent:tags": ["PII"]` to fields requiring encryption.
+
+## AIX Deployment
+
+For IBM AIX or other platforms where `confluent-kafka` cannot be installed due to librdkafka compilation issues:
+
+### Documentation
+- **`AIX_CSFLE_OPTIONS.md`**: Analysis of all options for CSFLE on AIX (hybrid, pure Python, sidecar, etc.)
+- **`AIX_DEPLOYMENT_GUIDE.md`**: Complete step-by-step deployment guide for AIX
+- **`QUICK_START_AIX.md`**: Quick reference for getting started on AIX
+
+### Key Requirements
+1. **Python 3.8+** on AIX
+2. **cryptography package** must be installable on AIX (critical dependency check)
+3. **Network access** to Confluent Cloud, Schema Registry, and Azure Key Vault
+4. **Linux system** for extracting Confluent Python packages if direct installation fails
+
+### Validation Before Deployment
+```bash
+# On AIX - Test if cryptography package works
+pip install cryptography
+python3 -c "import cryptography; print('OK')"
+```
+
+If cryptography installs successfully, the hybrid approach is viable for AIX.
 
 ## Encryption Rule Configuration
 
